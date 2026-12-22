@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8">
 <title>Захар идёт в садик</title>
-<meta name="claude:search" content="Простая игра-кликер на русском: нажимаешь большую красную кнопку, мальчик Захар бежит по дорожке в детский сад, счётчик растёт, у двери хлопают петарды. Реалистичная 3D-сцена с травой, берёзами и солнцем, звания и время суток меняются. Tap counter, clicker game, 3D.">
+<meta name="claude:search" content="Простая игра-кликер на русском: нажимаешь большую красную кнопку, мальчик Захар бежит по дорожке в детский сад, счётчик растёт, у двери хлопают петарды. Реалистичная 3D-сцена с травой, берёзами и солнцем, звания и время суток меняются. Есть консоль разработчика с командами для счёта. Tap counter, clicker game, 3D.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;800&display=swap">
 <style>
@@ -22,11 +22,26 @@ button{pointer-events:auto;font:inherit;color:#fff;cursor:pointer;touch-action:m
 #go:active{transform:translateY(7px);box-shadow:inset 0 2px 1px #ff9a8c,0 2px 0 var(--redd),0 5px 9px #0009}
 button:focus-visible{outline:4px solid #fff;outline-offset:4px}
 #re{display:block;margin:18px auto 0;min-height:44px;padding:0 18px;background:#14200acc;border:0;border-radius:12px}
+#n{white-space:nowrap}
+#dev{position:absolute;z-index:3;top:10px;right:10px;width:44px;height:44px;padding:0;border:0;border-radius:12px;background:#0b1220a6;font:700 16px ui-monospace,Menlo,Consolas,monospace}
+#con{position:absolute;z-index:2;inset:0 0 auto;padding:12px 64px 14px 16px;background:#0b1220f2;text-align:left;font:15px/1.5 ui-monospace,Menlo,Consolas,monospace;box-shadow:0 8px 24px #0008}
+#con[hidden]{display:none}
+#log{height:min(30vh,210px);overflow-y:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+#log .me{color:#8fd0ff}#log .bad{color:#ff9d92}
+#con form{display:flex;gap:8px;margin-top:8px}
+#cmd{flex:1;min-height:44px;padding:0 12px;border:1px solid #6b7c99;border-radius:8px;background:#050a14;color:#fff;font:16px ui-monospace,Menlo,Consolas,monospace}
+#con form button,#max{min-height:44px;padding:0 14px;border:0;border-radius:8px;background:#2a5da8;font:inherit;font-weight:700}
+#max{margin-top:8px;background:#a3261f}
+#cmd:focus-visible{outline:3px solid #8fd0ff}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <header><h1>Захар ходил в садик</h1><output id="n">0</output><p><b id="w">раз</b></p><p id="r"></p></header>
 <main id="scene" role="img" aria-label="Захар с рюкзаком стоит на дорожке перед детским садом"></main>
 <footer><button id="go">В садик!</button><button id="re">Начать заново</button></footer>
+<button id="dev" aria-label="Консоль разработчика" aria-expanded="false" aria-controls="con">&gt;_</button>
+<section id="con" aria-label="Консоль разработчика" hidden><div id="log" role="log" tabindex="0"></div>
+<form><input id="cmd" aria-label="Команда" placeholder="add 1000" autocomplete="off" autocapitalize="off" spellcheck="false"><button>Ввод</button></form>
+<button id="max">+1 000 000 000 000 походов</button></section>
 <script>{
 const $=i=>document.getElementById(i),K='zahar-n',
 ranks=[[0,'Новичок'],[10,'Ясельная группа'],[50,'Младшая группа'],[100,'Средняя группа'],[250,'Старшая группа'],[500,'Подготовительная группа'],[1000,'Выпускник садика']];
@@ -34,8 +49,8 @@ let n=0,sure=0,ac;
 try{n=+localStorage.getItem(K)||0}catch{}
 const draw=()=>{
  const a=n%10,b=n%100,i=ranks.findLastIndex(x=>n>=x[0]),next=ranks[i+1];
- $('n').textContent=n;$('w').textContent=a>1&&a<5&&(b<12||b>14)?'раза':'раз';
- $('r').textContent=ranks[i][1]+(next?` · до следующей ступени ${next[0]-n}`:'');
+ const txt=n.toLocaleString('ru-RU');$('n').textContent=txt;$('n').style.fontSize=txt.length>4?`min(${(150/txt.length).toFixed(1)}vw,clamp(84px,14vmin,130px))`:'';$('w').textContent=a>1&&a<5&&(b<12||b>14)?'раза':'раз';
+ $('r').textContent=ranks[i][1]+(next?` · до следующей ступени ${(next[0]-n).toLocaleString('ru-RU')}`:'');
  window.rank=i;window.setRank?.(i);
  try{localStorage.setItem(K,n)}catch{}
 };
@@ -80,6 +95,25 @@ $('go').onclick=()=>{
 };
 $('re').onclick=()=>{if(sure){n=0;calm();draw()}else{sure=1;$('re').textContent='Точно обнулить?'}};
 draw();
+
+/* Консоль разработчика: кнопка >_ или клавиша ` (ё) */
+const say=(t,c='')=>{const d=document.createElement('div');d.textContent=t;d.className=c;$('log').append(d);$('log').scrollTop=1e9};
+const put=v=>{n=Math.min(Number.MAX_SAFE_INTEGER,Math.max(0,v));calm();draw();say('Походов: '+n.toLocaleString('ru-RU'))};
+const help='add 1000 — добавить походы\nset 500 — задать счёт\nrun 5 — запустить Захаров (до 12), счёт не меняется\nbang — очередь петард\nreset — обнулить счёт\nclear — очистить консоль\nhelp — список команд\nЧисла можно писать с пробелами или как 1e12';
+const exec=line=>{
+ const [,name,arg]=line.trim().match(/^(\S+)\s*(.*)$/)||[];if(!name)return;
+ say('> '+line.trim(),'me');
+ const raw=arg.replace(/[\s_]/g,''),v=raw?Math.trunc(Number(raw)):NaN,num=f=>Number.isFinite(v)?f(v):say('Нужно число, например: '+name+' 1000','bad');
+ const run={add:()=>num(v=>put(n+v)),set:()=>num(put),reset:()=>put(0),help:()=>say(help),clear:()=>$('log').replaceChildren(),bang:()=>{wake();bang()},
+  run:()=>num(v=>{wake();for(let i=0;i<Math.min(12,v);i++)setTimeout(()=>window.send?.()||bang(),i*140)})};
+ const c=name.toLowerCase();Object.hasOwn(run,c)?run[c]():say('Нет такой команды: '+name+'. Введи help','bad');
+};
+const toggle=()=>{const open=$('con').hidden;$('con').hidden=!open;$('dev').textContent=open?'×':'>_';$('dev').setAttribute('aria-expanded',open);
+ if(open){if(!$('log').firstChild)say(help);$('cmd').focus()}else $('dev').focus()};
+$('dev').onclick=toggle;
+addEventListener('keydown',e=>{if(e.code==='Backquote'&&!e.repeat||e.key==='Escape'&&!$('con').hidden){e.preventDefault();toggle()}});
+$('con').querySelector('form').onsubmit=e=>{e.preventDefault();exec($('cmd').value);$('cmd').value=''};
+$('max').onclick=()=>exec('add 1000000000000');
 }</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
 <script type="module">
